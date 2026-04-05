@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "enum": [
+            "alreadySet"
+          ],
+          "title": "AlreadySetv2::ThreadCreateApiKeyStartResponseStatus",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "AlreadySetv2::ThreadCreateApiKeyStartResponse",
+      "type": "object"
+    },
+    {
+      "properties": {
+        "auth_url": {
+          "type": "string"
+        },
+        "callback_port": {
+          "format": "uint16",
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "started"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "auth_url",
+        "callback_port",
+        "status"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ThreadCreateApiKeyStartResponse"
+}
