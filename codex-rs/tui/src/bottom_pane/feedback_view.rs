@@ -98,15 +98,34 @@ impl FeedbackNoteView {
         let classification = feedback_classification(self.category);
 
         let mut thread_id = self.snapshot.thread_id.clone();
+        let snapshot = &self.snapshot;
+        let include_logs = self.include_logs;
+        let allow_feedback_mirror_upload = self.allow_feedback_mirror_upload;
+        let upload_feedback = || {
+            snapshot.upload_feedback(
+                classification,
+                reason_opt,
+                include_logs,
+                &log_file_paths,
+                Some(SessionSource::Cli),
+                allow_feedback_mirror_upload,
+            )
+        };
 
-        let result = self.snapshot.upload_feedback(
-            classification,
-            reason_opt,
-            self.include_logs,
-            &log_file_paths,
-            Some(SessionSource::Cli),
-            self.allow_feedback_mirror_upload,
-        );
+        // The upload path uses blocking HTTP clients; keep their runtime teardown out of async contexts.
+        let result = match tokio::runtime::Handle::try_current() {
+            Ok(handle) if handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread => {
+                tokio::task::block_in_place(upload_feedback)
+            }
+            Ok(_) => std::thread::scope(|scope| {
+                let handle = scope.spawn(upload_feedback);
+                match handle.join() {
+                    Ok(result) => result,
+                    Err(panic) => std::panic::resume_unwind(panic),
+                }
+            }),
+            Err(_) => upload_feedback(),
+        };
 
         match result {
             Ok(()) => {
