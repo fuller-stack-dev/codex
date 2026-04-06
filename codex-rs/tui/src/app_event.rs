@@ -545,6 +545,12 @@ pub(crate) enum AppEvent {
         cwd: PathBuf,
         branch: Option<String>,
     },
+    /// Async update of externally rendered status-line command output.
+    StatusLineCommandUpdated {
+        request_id: u64,
+        input_json: String,
+        result: Result<Option<String>, String>,
+    },
     /// Apply a user-confirmed status-line item ordering/selection.
     StatusLineSetup {
         items: Vec<StatusLineItem>,

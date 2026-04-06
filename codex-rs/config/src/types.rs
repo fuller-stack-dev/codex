@@ -450,6 +450,22 @@ pub struct ModelAvailabilityNuxConfig {
     pub shown_count: HashMap<String, u32>,
 }
 
+/// External command used to render the TUI status line.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct StatusLineCommand {
+    /// Command string to execute for status-line rendering.
+    ///
+    /// The command receives a JSON payload on stdin and its first stdout line is
+    /// rendered as the footer status line. ANSI escape sequences are supported.
+    pub command: String,
+
+    /// Optional timeout for the command execution in milliseconds.
+    ///
+    /// When unset, Codex uses a conservative built-in timeout.
+    pub timeout_ms: Option<u64>,
+}
+
 /// Collection of settings that are specific to the TUI.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
 #[schemars(deny_unknown_fields)]
@@ -492,6 +508,15 @@ pub struct Tui {
     /// `current-dir`.
     #[serde(default)]
     pub status_line: Option<Vec<String>>,
+
+    /// Optional external command that fully controls status-line rendering.
+    ///
+    /// When set, Codex executes the configured command asynchronously, writes a
+    /// structured JSON payload to stdin, and renders the first stdout line in the
+    /// footer. This overrides `status_line` item rendering while the command is
+    /// configured.
+    #[serde(default)]
+    pub status_line_command: Option<StatusLineCommand>,
 
     /// Ordered list of terminal title item identifiers.
     ///

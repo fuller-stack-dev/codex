@@ -36,6 +36,27 @@ Codex can run a notification hook when the agent finishes a turn. See the config
 
 When Codex knows which client started the turn, the legacy notify JSON payload also includes a top-level `client` field. The TUI reports `codex-tui`, and the app server reports the `clientInfo.name` value from `initialize`.
 
+## Custom status line command
+
+Codex can delegate footer status-line rendering to an external command:
+
+```toml
+[tui.status_line_command]
+command = "node ~/.codex/statusline.js"
+timeout_ms = 750
+```
+
+When configured, Codex writes a JSON payload to the command's stdin and renders the
+first stdout line in the footer. ANSI escape sequences are supported. This overrides
+the built-in `tui.status_line` item list while the command is configured.
+
+The payload includes stable fields such as `cwd`, `workspace.current_dir`,
+`workspace.project_root`, `workspace.git_branch`, `model.display_name`,
+`context_window.remaining_percentage`, `session.id`, and `limits`.
+
+Because the command may run frequently, prefer a local binary or script over
+`npx ...@latest` style commands that perform network work on each invocation.
+
 ## JSON Schema
 
 The generated JSON Schema for `config.toml` lives at `codex-rs/core/config.schema.json`.

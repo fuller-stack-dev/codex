@@ -45,6 +45,7 @@ use codex_config::types::SandboxWorkspaceWrite;
 use codex_config::types::ShellEnvironmentPolicy;
 use codex_config::types::ShellEnvironmentPolicyToml;
 use codex_config::types::SkillsConfig;
+use codex_config::types::StatusLineCommand;
 use codex_config::types::ToolSuggestConfig;
 use codex_config::types::ToolSuggestDiscoverable;
 use codex_config::types::Tui;
@@ -352,6 +353,12 @@ pub struct Config {
     /// When unset, the TUI defaults to: `model-with-reasoning`, `context-remaining`, and
     /// `current-dir`.
     pub tui_status_line: Option<Vec<String>>,
+
+    /// Optional external command that fully controls footer status-line rendering.
+    ///
+    /// When set, the TUI executes this command asynchronously, writes a JSON
+    /// payload to stdin, and renders the first stdout line in the footer.
+    pub tui_status_line_command: Option<StatusLineCommand>,
 
     /// Ordered list of terminal title item identifiers for the TUI.
     ///
@@ -2786,6 +2793,7 @@ impl Config {
                 .map(|t| t.alternate_screen)
                 .unwrap_or_default(),
             tui_status_line: cfg.tui.as_ref().and_then(|t| t.status_line.clone()),
+            tui_status_line_command: cfg.tui.as_ref().and_then(|t| t.status_line_command.clone()),
             tui_terminal_title: cfg.tui.as_ref().and_then(|t| t.terminal_title.clone()),
             tui_theme: cfg.tui.as_ref().and_then(|t| t.theme.clone()),
             otel: {

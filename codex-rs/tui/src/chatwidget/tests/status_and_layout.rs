@@ -938,6 +938,78 @@ async fn status_line_fast_mode_footer_snapshot() {
 }
 
 #[tokio::test]
+#[cfg(unix)]
+async fn status_line_command_footer_snapshot() {
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let script_path = dir.path().join("statusline.sh");
+    fs::write(
+        &script_path,
+        "#!/bin/sh\ncat >/dev/null\nprintf '\\033[2mCustom\\033[0m footer\\n'\n",
+    )
+    .expect("write script");
+    let mut perms = fs::metadata(&script_path).expect("metadata").permissions();
+    perms.set_mode(0o755);
+    fs::set_permissions(&script_path, perms).expect("chmod");
+
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+    chat.show_welcome_banner = false;
+    chat.config.cwd = dir.path().to_path_buf().abs();
+    chat.config.tui_status_line = Some(vec!["fast-mode".to_string()]);
+    chat.config.tui_status_line_command = Some(codex_config::types::StatusLineCommand {
+        command: script_path.to_string_lossy().to_string(),
+        timeout_ms: Some(1_000),
+    });
+    chat.status_line_branch_cwd = Some(chat.config.cwd.clone().to_path_buf());
+    chat.status_line_branch_lookup_complete = true;
+    chat.status_line_branch_pending = false;
+    chat.refresh_status_line();
+
+    let event = tokio::time::timeout(std::time::Duration::from_secs(1), rx.recv())
+        .await
+        .expect("status line command event should arrive")
+        .expect("status line command event should be present");
+    let AppEvent::StatusLineCommandUpdated {
+        request_id,
+        input_json,
+        result,
+    } = event
+    else {
+        panic!("expected status line command update, got {event:?}");
+    };
+    assert_eq!(
+        result,
+        Ok(Some("\u{1b}[2mCustom\u{1b}[0m footer".to_string()))
+    );
+
+    chat.apply_status_line_command_result(request_id, input_json, result);
+    assert_eq!(
+        chat.status_line_command_state.rendered_output(),
+        Some(codex_ansi_escape::ansi_escape_line(
+            "\u{1b}[2mCustom\u{1b}[0m footer"
+        ))
+    );
+    chat.refresh_status_line();
+
+    assert_eq!(status_line_text(&chat), Some("Custom footer".to_string()));
+
+    let width = 80;
+    let height = chat.desired_height(width);
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("create terminal");
+    terminal
+        .draw(|f| chat.render(f.area(), f.buffer_mut()))
+        .expect("draw custom status line footer");
+    assert_chatwidget_snapshot!(
+        "status_line_command_footer",
+        normalized_backend_snapshot(terminal.backend())
+    );
+}
+
+#[tokio::test]
 async fn status_line_model_with_reasoning_includes_fast_for_gpt54_only() {
     let (mut chat, _rx, _op_rx) = make_chatwidget_manual(Some("gpt-5.4")).await;
     chat.config.cwd = test_project_path().abs();

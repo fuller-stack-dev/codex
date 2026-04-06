@@ -38,6 +38,7 @@ pub(super) enum TerminalTitleStatusKind {
 /// refresh pass compute those shared concerns once, then render both surfaces
 /// from the same selection set.
 struct StatusSurfaceSelections {
+    status_line_command_enabled: bool,
     status_line_items: Vec<StatusLineItem>,
     invalid_status_line_items: Vec<String>,
     terminal_title_items: Vec<TerminalTitleItem>,
@@ -46,7 +47,8 @@ struct StatusSurfaceSelections {
 
 impl StatusSurfaceSelections {
     fn uses_git_branch(&self) -> bool {
-        self.status_line_items.contains(&StatusLineItem::GitBranch)
+        self.status_line_command_enabled
+            || self.status_line_items.contains(&StatusLineItem::GitBranch)
             || self
                 .terminal_title_items
                 .contains(&TerminalTitleItem::GitBranch)
@@ -70,6 +72,7 @@ impl ChatWidget {
         let (terminal_title_items, invalid_terminal_title_items) =
             self.terminal_title_items_with_invalids();
         StatusSurfaceSelections {
+            status_line_command_enabled: self.config.tui_status_line_command.is_some(),
             status_line_items,
             invalid_status_line_items,
             terminal_title_items,
@@ -135,6 +138,11 @@ impl ChatWidget {
     }
 
     fn refresh_status_line_from_selections(&mut self, selections: &StatusSurfaceSelections) {
+        if selections.status_line_command_enabled {
+            self.refresh_status_line_from_command();
+            return;
+        }
+
         let enabled = !selections.status_line_items.is_empty();
         self.bottom_pane.set_status_line_enabled(enabled);
         if !enabled {
@@ -305,7 +313,7 @@ impl ChatWidget {
         })
     }
 
-    fn status_line_cwd(&self) -> &Path {
+    pub(super) fn status_line_cwd(&self) -> &Path {
         self.current_cwd
             .as_deref()
             .unwrap_or(self.config.cwd.as_path())
@@ -316,7 +324,7 @@ impl ChatWidget {
     /// Git repository root wins when available. Otherwise we fall back to the
     /// nearest project config layer so non-git projects can still surface a
     /// stable project label.
-    fn status_line_project_root_for_cwd(&self, cwd: &Path) -> Option<PathBuf> {
+    pub(super) fn status_line_project_root_for_cwd(&self, cwd: &Path) -> Option<PathBuf> {
         if let Some(repo_root) = get_git_repo_root(cwd) {
             return Some(repo_root);
         }

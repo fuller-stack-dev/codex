@@ -361,7 +361,9 @@ use self::plugins::PluginsCacheState;
 mod realtime;
 use self::realtime::RealtimeConversationUiState;
 use self::realtime::RenderedUserMessageEvent;
+mod status_line_command;
 mod status_surfaces;
+use self::status_line_command::StatusLineCommandState;
 use self::status_surfaces::CachedProjectRootName;
 use self::status_surfaces::TerminalTitleStatusKind;
 use crate::streaming::chunking::AdaptiveChunkingPolicy;
@@ -943,6 +945,8 @@ pub(crate) struct ChatWidget {
     terminal_title_animation_origin: Instant,
     // Cached project-root display name keyed by cwd for status/title rendering.
     status_line_project_root_name_cache: Option<CachedProjectRootName>,
+    // Cached external status-line command state and last rendered output.
+    status_line_command_state: StatusLineCommandState,
     // Cached git branch name for the status line (None if unknown).
     status_line_branch: Option<String>,
     // CWD used to resolve the cached branch; change resets branch state.
@@ -4708,6 +4712,7 @@ impl ChatWidget {
             terminal_title_setup_original_items: None,
             terminal_title_animation_origin: Instant::now(),
             status_line_project_root_name_cache: None,
+            status_line_command_state: StatusLineCommandState::default(),
             status_line_branch: None,
             status_line_branch_cwd: None,
             status_line_branch_pending: false,

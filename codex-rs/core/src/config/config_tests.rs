@@ -17,6 +17,7 @@ use codex_config::types::MemoriesToml;
 use codex_config::types::ModelAvailabilityNuxConfig;
 use codex_config::types::NotificationMethod;
 use codex_config::types::Notifications;
+use codex_config::types::StatusLineCommand;
 use codex_config::types::ToolSuggestDiscoverableType;
 use codex_features::Feature;
 use codex_features::FeaturesToml;
@@ -285,6 +286,7 @@ fn config_toml_deserializes_model_availability_nux() {
             show_tooltips: true,
             alternate_screen: AltScreenMode::default(),
             status_line: None,
+            status_line_command: None,
             terminal_title: None,
             theme: None,
             model_availability_nux: ModelAvailabilityNuxConfig {
@@ -964,6 +966,26 @@ fn tui_theme_defaults_to_none() {
 }
 
 #[test]
+fn tui_status_line_command_deserializes_from_toml() {
+    let cfg = r#"
+[tui.status_line_command]
+command = "node /tmp/statusline.js"
+timeout_ms = 750
+"#;
+    let parsed = toml::from_str::<ConfigToml>(cfg).expect("TOML deserialization should succeed");
+    assert_eq!(
+        parsed
+            .tui
+            .as_ref()
+            .and_then(|t| t.status_line_command.clone()),
+        Some(StatusLineCommand {
+            command: "node /tmp/statusline.js".to_string(),
+            timeout_ms: Some(750),
+        }),
+    );
+}
+
+#[test]
 fn tui_config_missing_notifications_field_defaults_to_enabled() {
     let cfg = r#"
 [tui]
@@ -982,6 +1004,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
             show_tooltips: true,
             alternate_screen: AltScreenMode::Auto,
             status_line: None,
+            status_line_command: None,
             terminal_title: None,
             theme: None,
             model_availability_nux: ModelAvailabilityNuxConfig::default(),
@@ -4524,6 +4547,7 @@ fn test_precedence_fixture_with_o3_profile() -> std::io::Result<()> {
             tool_suggest: ToolSuggestConfig::default(),
             tui_alternate_screen: AltScreenMode::Auto,
             tui_status_line: None,
+            tui_status_line_command: None,
             tui_terminal_title: None,
             tui_theme: None,
             otel: OtelConfig::default(),
@@ -4669,6 +4693,7 @@ fn test_precedence_fixture_with_gpt3_profile() -> std::io::Result<()> {
         tool_suggest: ToolSuggestConfig::default(),
         tui_alternate_screen: AltScreenMode::Auto,
         tui_status_line: None,
+        tui_status_line_command: None,
         tui_terminal_title: None,
         tui_theme: None,
         otel: OtelConfig::default(),
@@ -4812,6 +4837,7 @@ fn test_precedence_fixture_with_zdr_profile() -> std::io::Result<()> {
         tool_suggest: ToolSuggestConfig::default(),
         tui_alternate_screen: AltScreenMode::Auto,
         tui_status_line: None,
+        tui_status_line_command: None,
         tui_terminal_title: None,
         tui_theme: None,
         otel: OtelConfig::default(),
@@ -4941,6 +4967,7 @@ fn test_precedence_fixture_with_gpt5_profile() -> std::io::Result<()> {
         tool_suggest: ToolSuggestConfig::default(),
         tui_alternate_screen: AltScreenMode::Auto,
         tui_status_line: None,
+        tui_status_line_command: None,
         tui_terminal_title: None,
         tui_theme: None,
         otel: OtelConfig::default(),

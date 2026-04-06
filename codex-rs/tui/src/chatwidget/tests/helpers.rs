@@ -279,6 +279,7 @@ pub(super) async fn make_chatwidget_manual(
         terminal_title_setup_original_items: None,
         terminal_title_animation_origin: Instant::now(),
         status_line_project_root_name_cache: None,
+        status_line_command_state: StatusLineCommandState::default(),
         status_line_branch: None,
         status_line_branch_cwd: None,
         status_line_branch_pending: false,

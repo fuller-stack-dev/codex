@@ -1654,6 +1654,26 @@
       },
       "type": "object"
     },
+    "StatusLineCommand": {
+      "additionalProperties": false,
+      "description": "External command used to render the TUI status line.",
+      "properties": {
+        "command": {
+          "description": "Command string to execute for status-line rendering.\n\nThe command receives a JSON payload on stdin and its first stdout line is rendered as the footer status line. ANSI escape sequences are supported.",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "description": "Optional timeout for the command execution in milliseconds.\n\nWhen unset, Codex uses a conservative built-in timeout.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
     "ToolSuggestConfig": {
       "additionalProperties": false,
       "properties": {
@@ -1774,6 +1794,15 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "status_line_command": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/StatusLineCommand"
+            }
+          ],
+          "default": null,
+          "description": "Optional external command that fully controls status-line rendering.\n\nWhen set, Codex executes the configured command asynchronously, writes a structured JSON payload to stdin, and renders the first stdout line in the footer. This overrides `status_line` item rendering while the command is configured."
         },
         "terminal_title": {
           "default": null,
