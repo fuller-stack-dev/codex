@@ -55,6 +55,7 @@ use codex_core::models_manager::model_presets::HIDE_GPT_5_1_CODEX_MAX_MIGRATION_
 use codex_core::models_manager::model_presets::HIDE_GPT5_1_MIGRATION_PROMPT_CONFIG;
 #[cfg(target_os = "windows")]
 use codex_core::windows_sandbox::WindowsSandboxLevelExt;
+use codex_feedback::is_openai_employee_email;
 use codex_otel::OtelManager;
 use codex_otel::TelemetryAuthMode;
 use codex_protocol::ThreadId;
@@ -1549,14 +1550,13 @@ impl App {
         // Determine who should see internal Slack routing. We treat
         // `@openai.com` emails as employees and default to `External` when the
         // email is unavailable (for example, API key auth).
-        let feedback_audience = if auth_ref
-            .and_then(CodexAuth::get_account_email)
-            .is_some_and(|email| email.ends_with("@openai.com"))
-        {
-            FeedbackAudience::OpenAiEmployee
-        } else {
-            FeedbackAudience::External
-        };
+        let feedback_audience =
+            if is_openai_employee_email(auth_ref.and_then(CodexAuth::get_account_email).as_deref())
+            {
+                FeedbackAudience::OpenAiEmployee
+            } else {
+                FeedbackAudience::External
+            };
         let auth_mode = auth_ref
             .map(CodexAuth::auth_mode)
             .map(TelemetryAuthMode::from);

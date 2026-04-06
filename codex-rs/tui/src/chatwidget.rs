@@ -1257,6 +1257,7 @@ impl ChatWidget {
             self.app_event_tx.clone(),
             include_logs,
             self.feedback_audience,
+            self.feedback_audience == crate::bottom_pane::FeedbackAudience::OpenAiEmployee,
         );
         self.bottom_pane.show_view(Box::new(view));
         self.request_redraw();

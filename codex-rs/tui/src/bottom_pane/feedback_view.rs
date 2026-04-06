@@ -51,6 +51,7 @@ pub(crate) struct FeedbackNoteView {
     app_event_tx: AppEventSender,
     include_logs: bool,
     feedback_audience: FeedbackAudience,
+    allow_feedback_mirror_upload: bool,
 
     // UI state
     textarea: TextArea,
@@ -66,6 +67,7 @@ impl FeedbackNoteView {
         app_event_tx: AppEventSender,
         include_logs: bool,
         feedback_audience: FeedbackAudience,
+        allow_feedback_mirror_upload: bool,
     ) -> Self {
         Self {
             category,
@@ -74,6 +76,7 @@ impl FeedbackNoteView {
             app_event_tx,
             include_logs,
             feedback_audience,
+            allow_feedback_mirror_upload,
             textarea: TextArea::new(),
             textarea_state: RefCell::new(TextAreaState::default()),
             complete: false,
@@ -102,6 +105,7 @@ impl FeedbackNoteView {
             self.include_logs,
             &log_file_paths,
             Some(SessionSource::Cli),
+            self.allow_feedback_mirror_upload,
         );
 
         match result {
@@ -596,6 +600,7 @@ mod tests {
             tx,
             true,
             FeedbackAudience::External,
+            false,
         )
     }
 

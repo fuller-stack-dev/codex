@@ -240,6 +240,7 @@ use codex_core::windows_sandbox::WindowsSandboxLevelExt;
 use codex_core::windows_sandbox::WindowsSandboxSetupMode as CoreWindowsSandboxSetupMode;
 use codex_core::windows_sandbox::WindowsSandboxSetupRequest;
 use codex_feedback::CodexFeedback;
+use codex_feedback::is_openai_employee_email;
 use codex_login::ServerOptions as LoginServerOptions;
 use codex_login::ShutdownHandle;
 use codex_login::run_login_server;
@@ -6924,6 +6925,12 @@ impl CodexMessageProcessor {
         }
 
         let session_source = self.thread_manager.session_source();
+        let allow_feedback_mirror_upload = is_openai_employee_email(
+            self.auth_manager
+                .auth_cached()
+                .and_then(|auth| auth.get_account_email())
+                .as_deref(),
+        );
 
         let upload_result = tokio::task::spawn_blocking(move || {
             snapshot.upload_feedback(
@@ -6932,6 +6939,7 @@ impl CodexMessageProcessor {
                 include_logs,
                 &attachment_paths,
                 Some(session_source),
+                allow_feedback_mirror_upload,
             )
         })
         .await;

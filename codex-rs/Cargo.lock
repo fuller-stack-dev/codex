@@ -1949,7 +1949,10 @@ dependencies = [
  "anyhow",
  "codex-protocol",
  "pretty_assertions",
+ "reqwest",
  "sentry",
+ "serde",
+ "serde_json",
  "tracing",
  "tracing-subscriber",
 ]
