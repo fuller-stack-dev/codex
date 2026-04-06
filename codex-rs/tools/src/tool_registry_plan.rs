@@ -61,15 +61,37 @@ use crate::tool_registry_plan_types::agent_type_description;
 use codex_protocol::openai_models::ApplyPatchToolType;
 use codex_protocol::openai_models::ConfigShellToolType;
 use rmcp::model::Tool as McpTool;
+use serde_json::Value;
+use std::collections::BTreeMap;
 
 pub fn build_tool_registry_plan(
     config: &ToolsConfig,
     params: ToolRegistryPlanParams<'_>,
 ) -> ToolRegistryPlan {
+    const CODEX_NAMESPACE_DESCRIPTION_META_KEY: &str = "codex_namespace_description";
+    const CODEX_NAMESPACE_META_KEY: &str = "codex_namespace";
+
     let mut plan = ToolRegistryPlan::new();
     let exec_permission_approvals_enabled = config.exec_permission_approvals_enabled;
 
     if config.code_mode_enabled {
+        let namespace_descriptions = params
+            .mcp_tools
+            .into_iter()
+            .flatten()
+            .filter_map(|(name, tool)| {
+                let meta = tool.meta.as_ref()?;
+                let namespace = meta_string(meta, CODEX_NAMESPACE_META_KEY)?;
+                let description = meta_string(meta, CODEX_NAMESPACE_DESCRIPTION_META_KEY)?;
+                Some((
+                    name.clone(),
+                    codex_code_mode::ToolNamespaceDescription {
+                        name: namespace,
+                        description,
+                    },
+                ))
+            })
+            .collect::<BTreeMap<_, _>>();
         let nested_config = config.for_code_mode_nested_tools();
         let nested_plan = build_tool_registry_plan(
             &nested_config,
@@ -88,7 +110,11 @@ pub fn build_tool_registry_plan(
         .map(|tool| (tool.name, tool.description))
         .collect::<Vec<_>>();
         plan.push_spec(
-            create_code_mode_tool(&enabled_tools, config.code_mode_only_enabled),
+            create_code_mode_tool(
+                &enabled_tools,
+                &namespace_descriptions,
+                config.code_mode_only_enabled,
+            ),
             /*supports_parallel_tool_calls*/ false,
             config.code_mode_enabled,
         );
@@ -485,6 +511,14 @@ pub fn build_tool_registry_plan(
     }
 
     plan
+}
+
+fn meta_string(meta: &rmcp::model::Meta, key: &str) -> Option<String> {
+    meta.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
 }
 
 #[cfg(test)]

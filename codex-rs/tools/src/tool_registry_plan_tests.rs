@@ -28,6 +28,7 @@ use codex_protocol::protocol::SandboxPolicy;
 use codex_protocol::protocol::SessionSource;
 use codex_protocol::protocol::SubAgentSource;
 use pretty_assertions::assert_eq;
+use rmcp::model::Meta;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -1498,6 +1499,7 @@ fn code_mode_augments_mcp_tool_descriptions_with_namespaced_sample() {
     let model_info = model_info();
     let mut features = Features::with_defaults();
     features.enable(Feature::CodeMode);
+    features.enable(Feature::CodeModeOnly);
     features.enable(Feature::UnifiedExec);
     let available_models = Vec::new();
     let tools_config = ToolsConfig::new(&ToolsConfigParams {
@@ -1628,6 +1630,85 @@ fn code_mode_preserves_nullable_and_literal_mcp_input_shapes() {
     assert!(description.contains("kind: \"tagged\";"));
     assert!(description.contains("variant: \"alpha\" | \"beta\";"));
     assert!(!description.contains("open?: string;"));
+}
+
+#[test]
+fn code_mode_only_groups_mcp_namespace_instructions_once() {
+    let model_info = model_info();
+    let mut features = Features::with_defaults();
+    features.enable(Feature::CodeMode);
+    features.enable(Feature::CodeModeOnly);
+    features.enable(Feature::UnifiedExec);
+    let available_models = Vec::new();
+    let tools_config = ToolsConfig::new(&ToolsConfigParams {
+        model_info: &model_info,
+        available_models: &available_models,
+        features: &features,
+        web_search_mode: Some(WebSearchMode::Cached),
+        session_source: SessionSource::Cli,
+        sandbox_policy: &SandboxPolicy::DangerFullAccess,
+        windows_sandbox_level: WindowsSandboxLevel::Disabled,
+    });
+
+    let mut namespace_meta = Meta::new();
+    namespace_meta.insert("codex_namespace".to_string(), json!("mcp__sample"));
+    namespace_meta.insert(
+        "codex_namespace_description".to_string(),
+        json!("Shared namespace guidance."),
+    );
+
+    let (tools, _) = build_specs(
+        &tools_config,
+        Some(HashMap::from([
+            (
+                "mcp__sample__alpha".to_string(),
+                mcp_tool_with_meta(
+                    "alpha",
+                    "",
+                    serde_json::json!({
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "integer"}
+                        },
+                        "required": ["id"]
+                    }),
+                    Some(namespace_meta.clone()),
+                ),
+            ),
+            (
+                "mcp__sample__beta".to_string(),
+                mcp_tool_with_meta(
+                    "beta",
+                    "",
+                    serde_json::json!({
+                        "type": "object",
+                        "properties": {
+                            "q": {"type": "string"}
+                        },
+                        "required": ["q"]
+                    }),
+                    Some(namespace_meta),
+                ),
+            ),
+        ])),
+        /*app_tools*/ None,
+        &[],
+    );
+
+    let ToolSpec::Freeform(FreeformTool { description, .. }) =
+        &find_tool(&tools, codex_code_mode::PUBLIC_TOOL_NAME).spec
+    else {
+        panic!("expected freeform exec tool");
+    };
+
+    assert_eq!(
+        description.matches("## mcp__sample").count(),
+        1,
+        "{description}"
+    );
+    assert_eq!(description.matches("Shared namespace guidance.").count(), 1);
+    assert!(description.contains("### `mcp__sample__alpha` (`mcp__sample__alpha`)"));
+    assert!(description.contains("### `mcp__sample__beta` (`mcp__sample__beta`)"));
 }
 
 #[test]
@@ -1816,6 +1897,15 @@ fn build_specs_with_discoverable_tools<'a>(
 }
 
 fn mcp_tool(name: &str, description: &str, input_schema: serde_json::Value) -> rmcp::model::Tool {
+    mcp_tool_with_meta(name, description, input_schema, None)
+}
+
+fn mcp_tool_with_meta(
+    name: &str,
+    description: &str,
+    input_schema: serde_json::Value,
+    meta: Option<Meta>,
+) -> rmcp::model::Tool {
     rmcp::model::Tool {
         name: name.to_string().into(),
         title: None,
@@ -1825,7 +1915,7 @@ fn mcp_tool(name: &str, description: &str, input_schema: serde_json::Value) -> r
         annotations: None,
         execution: None,
         icons: None,
-        meta: None,
+        meta,
     }
 }
 
