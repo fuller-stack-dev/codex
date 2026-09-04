@@ -1118,7 +1118,7 @@ async fn injected_response_item_reopens_turn_after_final_answer() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn user_input_does_not_preempt_after_reasoning_item() {
+async fn user_input_preempts_after_reasoning_item() {
     let (gate_reasoning_done_tx, gate_reasoning_done_rx) = oneshot::channel();
 
     let first_chunks = vec![
@@ -1154,13 +1154,11 @@ async fn user_input_does_not_preempt_after_reasoning_item() {
 
     let _ = gate_reasoning_done_tx.send(());
 
-    wait_for_agent_message(&codex, "first answer").await;
-
     wait_for_turn_complete(&codex).await;
 
     let requests = server.requests().await;
     assert_two_responses_input_snapshot(
-        "pending_input_user_input_no_preempt_after_reasoning",
+        "pending_input_user_input_preempts_after_reasoning",
         &requests,
     );
 

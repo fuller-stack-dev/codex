@@ -14,7 +14,4 @@ Scenario: /responses POST bodies (input only, redacted like other suite snapshot
 01:message/user:<ENVIRONMENT_CONTEXT:cwd=<CWD>>
 02:message/user:first prompt
 03:reasoning:summary=thinking:encrypted=true
-04:function_call/shell
-05:message/assistant:first answer
-06:function_call_output:unsupported call: shell
-07:message/user:second prompt
+04:message/user:second prompt

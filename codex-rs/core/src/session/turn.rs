@@ -2446,7 +2446,7 @@ async fn try_run_sampling_request(
                     cancellation_token: cancellation_token.child_token(),
                 };
 
-                let preempt_for_mailbox_mail = match &item {
+                let preempt_for_pending_input = match &item {
                     ResponseItem::Message { role, phase, .. } => {
                         role == "assistant" && matches!(phase, Some(MessagePhase::Commentary))
                     }
@@ -2484,8 +2484,12 @@ async fn try_run_sampling_request(
                     last_agent_message = Some(agent_message);
                 }
                 needs_follow_up |= output_result.needs_follow_up;
-                // todo: remove before stabilizing multi-agent v2
-                if preempt_for_mailbox_mail && sess.input_queue.has_pending_mailbox_items().await {
+                // A long-lived response stream can otherwise starve pending user input even while
+                // it keeps producing reasoning, commentary, and tool calls.
+                if preempt_for_pending_input
+                    && (sess.input_queue.has_pending_mailbox_items().await
+                        || sess.input_queue.has_pending_input(&sess.active_turn).await)
+                {
                     break Ok(SamplingRequestResult {
                         needs_follow_up: true,
                         last_agent_message,
